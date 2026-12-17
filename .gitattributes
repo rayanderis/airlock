@@ -1,0 +1,2 @@
+# Keep Windows checkouts consistent with gofmt output.
+*.go text eol=lf
