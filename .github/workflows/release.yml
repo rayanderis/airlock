@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GOPROXY: "off"
+
+jobs:
+  release-matrix:
+    name: Build release artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+      - name: build matrix + reproducible archives
+        env:
+          CGO_ENABLED: "0"
+          VERSION: ${{ github.ref_name }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          sh scripts/release.sh "$VERSION" --archive
+      - name: verify checksums
+        run: cd dist && sha256sum -c SHA256SUMS.txt
+      - name: native runtime smoke (linux/amd64)
+        run: sh scripts/smoke.sh
+      - name: upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: airlock-${{ github.ref_name }}
+          path: |
+            dist/

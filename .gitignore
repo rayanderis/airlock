@@ -1,0 +1,12 @@
+# Build outputs (phase 11 build tooling)
+/bin/
+/dist/
+
+# Test and coverage artifacts
+coverage.out
+coverage.html
+*.test
+
+# OS junk
+.DS_Store
+Thumbs.db
