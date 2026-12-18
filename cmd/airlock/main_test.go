@@ -440,7 +440,7 @@ func TestVerifyMixedAlgorithmManifest(t *testing.T) {
 	for _, r := range rep.Results {
 		byPath[r.Path] = r.Algorithm
 	}
-	if byPath[filepath.Join(tree, "s256.bin")] != "sha256" || byPath[filepath.Join(tree, "s512.bin")] != "sha512" {
+	if byPath[filepath.ToSlash(filepath.Join(tree, "s256.bin"))] != "sha256" || byPath[filepath.ToSlash(filepath.Join(tree, "s512.bin"))] != "sha512" {
 		t.Errorf("algorithm fields = %v", byPath)
 	}
 }
@@ -481,7 +481,11 @@ func TestInteropCoreutils(t *testing.T) {
 		}
 		// coreutils manifest -> airlock verify
 		m2 := filepath.Join(dir, "C-"+algo)
-		out, err := exec.Command(bin, files...).Output()
+		sumArgs := make([]string, len(files))
+		for i, f := range files {
+			sumArgs[i] = filepath.ToSlash(f)
+		}
+		out, err := exec.Command(bin, sumArgs...).Output()
 		if err != nil {
 			t.Fatalf("running %s: %v", bin, err)
 		}

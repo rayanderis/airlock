@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -20,6 +21,9 @@ var errTest = errors.New("phase7 test error")
 
 func p7SkipRoot(t *testing.T) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("requires POSIX chmod permission bits")
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("permission boundary tests require a non-root user")
 	}

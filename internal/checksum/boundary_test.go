@@ -7,6 +7,7 @@ package checksum
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -14,6 +15,9 @@ import (
 // TestHashFileUnreadableFails pins that an unreadable file produces an
 // error for every supported algorithm, never a silent success.
 func TestHashFileUnreadableFails(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("requires POSIX chmod permission bits")
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("permission boundary tests require a non-root user")
 	}

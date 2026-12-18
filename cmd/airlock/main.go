@@ -398,6 +398,15 @@ func findUnexpected(root string, m *manifest.Manifest, filter *walk.Filter) ([]r
 
 func verifyEntry(root string, e manifest.Entry) report.Result {
 	path := filepath.FromSlash(e.Path)
+	// A POSIX absolute path in a portable manifest must not silently
+	// become a relative or current-drive path on Windows.
+	if strings.HasPrefix(e.Path, "/") && !filepath.IsAbs(path) {
+		return report.Result{
+			Path: e.Path, Status: report.StatusMissing,
+			Algorithm: e.Algorithm.String(), Expected: e.Digest,
+			Detail: "absolute manifest path is not supported on this host",
+		}
+	}
 	if !filepath.IsAbs(path) && root != "." && root != "" {
 		path = filepath.Join(root, path)
 	}

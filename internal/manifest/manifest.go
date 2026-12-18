@@ -9,7 +9,7 @@
 // is identified unambiguously by hex length (64 -> SHA-256, 128 -> SHA-512),
 // so a manifest may even mix entries of different algorithms; each entry is
 // verified against its own algorithm. Manifests are treated as potentially
-// hostile input: entries with Windows-style paths, parent-directory traversal,
+// hostile input: entries with native separators, parent-directory traversal,
 // empty paths, malformed digests, duplicate paths or trailing garbage are
 // rejected with an error rather than silently accepted.
 package manifest
@@ -20,7 +20,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -30,7 +32,7 @@ import (
 // Entry is a single manifest line: an expected digest and a relative path.
 type Entry struct {
 	Digest    string             // lowercase hex, 64 (sha256) or 128 (sha512) chars
-	Path      string             // slash-separated, relative, canonical
+	Path      string             // slash-separated, canonical
 	Algorithm checksum.Algorithm // sha256 or sha512, derived from Digest length
 }
 
@@ -146,25 +148,45 @@ func parseLine(line string) (Entry, error) {
 	return Entry{Digest: strings.ToLower(digestPart), Path: pathPart, Algorithm: algo}, nil
 }
 
-// validatePath rejects Windows-style paths and parent
-// traversal. Absolute POSIX paths are allowed (sha256sum-compatible);
-// relative paths are resolved against -root. A manifest is hostile input.
+// validatePath validates the slash-separated on-disk format, not the
+// host's native path format. Absolute POSIX paths remain parseable for
+// coreutils compatibility. Windows also accepts its own drive-absolute paths
+// as emitted by checksum, but never drive-relative or UNC paths.
 func validatePath(p string) error {
 	if p == "" {
 		return errors.New("unsafe path: empty")
 	}
-	if strings.HasPrefix(p, "\\\\") {
-		return fmt.Errorf("unsafe path %q: Windows-style paths are not supported", p)
+	if strings.ContainsRune(p, '\\') {
+		return fmt.Errorf("unsafe path %q: Windows-style separators are not supported", p)
 	}
-	cleaned := filepath.ToSlash(filepath.Clean(filepath.FromSlash(p)))
-	if cleaned == ".." || strings.HasPrefix(cleaned, "../") ||
-		strings.HasSuffix(cleaned, "/..") || strings.Contains(cleaned, "/../") {
-		return fmt.Errorf("unsafe path %q: parent traversal is not allowed", p)
+	body := p
+	if runtime.GOOS == "windows" {
+		native := filepath.FromSlash(p)
+		if volume := filepath.VolumeName(native); volume != "" {
+			if len(volume) != 2 || volume[1] != ':' || !filepath.IsAbs(native) {
+				return fmt.Errorf("unsafe path %q: unsupported Windows volume or relative drive path", p)
+			}
+			body = p[2:]
+		}
 	}
-	// Reject non-canonical forms (e.g. "a/./b", "a//b") so verification stays
-	// deterministic and hostile ambiguity cannot slip through.
-	if filepath.FromSlash(cleaned) != p {
-		return fmt.Errorf("unsafe path %q: not a canonical path", p)
+	for _, component := range strings.Split(body, "/") {
+		if component == ".." {
+			return fmt.Errorf("unsafe path %q: parent traversal is not allowed", p)
+		}
+	}
+	if path.Clean(body) != body || body == "." || body == "/" {
+		return fmt.Errorf("unsafe path %q: not a canonical file path", p)
+	}
+	if runtime.GOOS == "windows" {
+		rel := strings.TrimPrefix(body, "/")
+		if !filepath.IsLocal(filepath.FromSlash(rel)) {
+			return fmt.Errorf("unsafe path %q: invalid Windows file path", p)
+		}
+		for _, component := range strings.Split(rel, "/") {
+			if strings.HasSuffix(component, ".") || strings.HasSuffix(component, " ") {
+				return fmt.Errorf("unsafe path %q: ambiguous Windows file path", p)
+			}
+		}
 	}
 	return nil
 }

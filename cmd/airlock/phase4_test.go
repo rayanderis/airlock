@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -343,10 +344,10 @@ func decodeResults(t *testing.T, top map[string]json.RawMessage) []map[string]js
 func TestVerifyJSONSchema(t *testing.T) {
 	dir := t.TempDir()
 	// A path with characters an HTML-escaping encoder would mangle.
-	writeFile(t, filepath.Join(dir, "a<b>.txt"), []byte("abc"))
+	writeFile(t, filepath.Join(dir, "a&b.txt"), []byte("abc"))
 	writeFile(t, filepath.Join(dir, "z.txt"), nil) // empty file matches emptyDigestSHA256
 	man := filepath.Join(dir, "M")
-	writeFile(t, man, []byte(abcDigest+"  a<b>.txt\n"+emptyDigestSHA256+"  z.txt\n"))
+	writeFile(t, man, []byte(abcDigest+"  a&b.txt\n"+emptyDigestSHA256+"  z.txt\n"))
 
 	code, stdout, stderr := runCLI(t, "verify", "-manifest", man, "-root", dir, "-format", "json")
 	if code != 0 {
@@ -395,7 +396,7 @@ func TestVerifyJSONSchema(t *testing.T) {
 		prev = path
 	}
 	// No HTML escaping: the raw path bytes must survive verbatim.
-	if !strings.Contains(stdout, "a<b>.txt") {
+	if !strings.Contains(stdout, "a&b.txt") {
 		t.Errorf("path characters were HTML-escaped or lost: %s", stdout)
 	}
 	// Determinism: repeated runs are byte-identical.
@@ -485,7 +486,11 @@ func TestNoANSIEscapeSequences(t *testing.T) {
 // buildCLI compiles the real binary for end-to-end tests.
 func buildCLI(t *testing.T) string {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "airlock")
+	name := "airlock"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	bin := filepath.Join(t.TempDir(), name)
 	cmd := exec.Command("go", "build", "-o", bin, ".")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Skipf("go build unavailable in test environment: %v\n%s", err, out)
