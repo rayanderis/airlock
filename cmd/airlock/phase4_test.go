@@ -344,10 +344,10 @@ func decodeResults(t *testing.T, top map[string]json.RawMessage) []map[string]js
 func TestVerifyJSONSchema(t *testing.T) {
 	dir := t.TempDir()
 	// A path with characters an HTML-escaping encoder would mangle.
-	writeFile(t, filepath.Join(dir, "a<b>.txt"), []byte("abc"))
+	writeFile(t, filepath.Join(dir, "a&b.txt"), []byte("abc"))
 	writeFile(t, filepath.Join(dir, "z.txt"), nil) // empty file matches emptyDigestSHA256
 	man := filepath.Join(dir, "M")
-	writeFile(t, man, []byte(abcDigest+"  a<b>.txt\n"+emptyDigestSHA256+"  z.txt\n"))
+	writeFile(t, man, []byte(abcDigest+"  a&b.txt\n"+emptyDigestSHA256+"  z.txt\n"))
 
 	code, stdout, stderr := runCLI(t, "verify", "-manifest", man, "-root", dir, "-format", "json")
 	if code != 0 {
@@ -396,7 +396,7 @@ func TestVerifyJSONSchema(t *testing.T) {
 		prev = path
 	}
 	// No HTML escaping: the raw path bytes must survive verbatim.
-	if !strings.Contains(stdout, "a<b>.txt") {
+	if !strings.Contains(stdout, "a&b.txt") {
 		t.Errorf("path characters were HTML-escaped or lost: %s", stdout)
 	}
 	// Determinism: repeated runs are byte-identical.

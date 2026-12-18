@@ -440,7 +440,7 @@ func TestVerifyMixedAlgorithmManifest(t *testing.T) {
 	for _, r := range rep.Results {
 		byPath[r.Path] = r.Algorithm
 	}
-	if byPath[filepath.Join(tree, "s256.bin")] != "sha256" || byPath[filepath.Join(tree, "s512.bin")] != "sha512" {
+	if byPath[filepath.ToSlash(filepath.Join(tree, "s256.bin"))] != "sha256" || byPath[filepath.ToSlash(filepath.Join(tree, "s512.bin"))] != "sha512" {
 		t.Errorf("algorithm fields = %v", byPath)
 	}
 }

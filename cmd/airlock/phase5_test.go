@@ -116,7 +116,7 @@ func TestPhase5StrictIgnoresOutsideTreeEntries(t *testing.T) {
 	writeFile(t, outside, []byte("log contents"))
 
 	manifest := filepath.Join(base, "SHA256SUMS")
-	writeFile(t, manifest, []byte(abcDigest+"  a.txt\n"+p5LogContentsSHA256+"  "+outside+"\n"))
+	writeFile(t, manifest, []byte(abcDigest+"  a.txt\n"+p5LogContentsSHA256+"  "+filepath.ToSlash(outside)+"\n"))
 
 	code, stdout, stderr := runCLI(t, "verify", "-strict", "-manifest", manifest, "-root", root)
 	if code != 0 {

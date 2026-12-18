@@ -168,20 +168,25 @@ func validatePath(p string) error {
 			}
 			body = p[2:]
 		}
-		if rel := strings.TrimPrefix(body, "/"); !filepath.IsLocal(filepath.FromSlash(rel)) {
-			return fmt.Errorf("unsafe path %q: invalid Windows file path", p)
-		}
 	}
 	for _, component := range strings.Split(body, "/") {
 		if component == ".." {
 			return fmt.Errorf("unsafe path %q: parent traversal is not allowed", p)
 		}
-		if runtime.GOOS == "windows" && (strings.HasSuffix(component, ".") || strings.HasSuffix(component, " ")) {
-			return fmt.Errorf("unsafe path %q: ambiguous Windows file path", p)
-		}
 	}
 	if path.Clean(body) != body || body == "." || body == "/" {
 		return fmt.Errorf("unsafe path %q: not a canonical file path", p)
+	}
+	if runtime.GOOS == "windows" {
+		rel := strings.TrimPrefix(body, "/")
+		if !filepath.IsLocal(filepath.FromSlash(rel)) {
+			return fmt.Errorf("unsafe path %q: invalid Windows file path", p)
+		}
+		for _, component := range strings.Split(rel, "/") {
+			if strings.HasSuffix(component, ".") || strings.HasSuffix(component, " ") {
+				return fmt.Errorf("unsafe path %q: ambiguous Windows file path", p)
+			}
+		}
 	}
 	return nil
 }
