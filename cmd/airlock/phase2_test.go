@@ -436,7 +436,7 @@ func TestVerifyStrictAbsoluteManifestPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(content), dir+"/good.txt") {
+	if !strings.Contains(string(content), filepath.ToSlash(filepath.Join(dir, "good.txt"))) {
 		t.Fatalf("expected absolute path in manifest, got %q", content)
 	}
 	// verify -strict must map absolute manifest paths back to root-relative

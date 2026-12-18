@@ -7,12 +7,16 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
 
 func p3SkipRoot(t *testing.T) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("requires POSIX chmod permission bits")
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("permission boundary tests require a non-root user")
 	}

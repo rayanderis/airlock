@@ -5,6 +5,7 @@ package manifest
 
 import (
 	"bytes"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -102,6 +103,29 @@ func TestParseRejectsNonCanonicalPaths(t *testing.T) {
 	for _, p := range []string{"a/./b", "a//b", "a/../b", "./a", "a/", "a/..", "..", "/../x"} {
 		if _, err := Parse(strings.NewReader(bndLine(p) + "\n")); err == nil {
 			t.Errorf("non-canonical path %q accepted, want rejection", p)
+		}
+	}
+}
+
+func TestValidateSlashSeparatedPaths(t *testing.T) {
+	for _, p := range []string{"sub/deep/leaf.txt", "spaced dir/a file.txt", "/opt/tree/app.bin"} {
+		if err := validatePath(p); err != nil {
+			t.Errorf("valid manifest path %q rejected: %v", p, err)
+		}
+	}
+	for _, p := range []string{`sub\leaf.txt`, "//server/share/leaf.txt", "sub/../leaf.txt", "."} {
+		if err := validatePath(p); err == nil {
+			t.Errorf("noncanonical manifest path %q accepted", p)
+		}
+	}
+	if runtime.GOOS == "windows" {
+		if err := validatePath("C:/Temp/tree/leaf.txt"); err != nil {
+			t.Errorf("absolute drive path rejected: %v", err)
+		}
+		for _, p := range []string{"C:leaf.txt", "C:/Temp/../leaf.txt", "sub/leaf.txt:stream", "sub/leaf.txt."} {
+			if err := validatePath(p); err == nil {
+				t.Errorf("unsafe Windows manifest path %q accepted", p)
+			}
 		}
 	}
 }

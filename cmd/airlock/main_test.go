@@ -481,7 +481,11 @@ func TestInteropCoreutils(t *testing.T) {
 		}
 		// coreutils manifest -> airlock verify
 		m2 := filepath.Join(dir, "C-"+algo)
-		out, err := exec.Command(bin, files...).Output()
+		sumArgs := make([]string, len(files))
+		for i, f := range files {
+			sumArgs[i] = filepath.ToSlash(f)
+		}
+		out, err := exec.Command(bin, sumArgs...).Output()
 		if err != nil {
 			t.Fatalf("running %s: %v", bin, err)
 		}
