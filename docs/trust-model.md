@@ -61,6 +61,7 @@ final path.
 - No publisher signature verification, SBOM analysis, policy engine, or
   provenance/attestation support yet (see docs/current-state.md roadmap).
 - No file locking: concurrent writers during verification are not detected.
-- Path confinement relies on manifest validation plus the -root join; a
-  hostile manifest with absolute POSIX paths is accepted by design for
-  interop, so review such manifests before verifying untrusted input.
+- Path confinement relies on manifest validation plus the -root join; absolute
+  manifest paths for the host OS are accepted by design for interoperability,
+  including slash-separated drive paths on Windows. They are not confined
+  to the verification root, so review them before verifying untrusted input.

@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -115,7 +116,7 @@ func TestPhase5StrictIgnoresOutsideTreeEntries(t *testing.T) {
 	writeFile(t, outside, []byte("log contents"))
 
 	manifest := filepath.Join(base, "SHA256SUMS")
-	writeFile(t, manifest, []byte(abcDigest+"  a.txt\n"+p5LogContentsSHA256+"  "+outside+"\n"))
+	writeFile(t, manifest, []byte(abcDigest+"  a.txt\n"+p5LogContentsSHA256+"  "+filepath.ToSlash(outside)+"\n"))
 
 	code, stdout, stderr := runCLI(t, "verify", "-strict", "-manifest", manifest, "-root", root)
 	if code != 0 {
@@ -334,6 +335,9 @@ func TestPhase5RegressionDuplicateManifestPathsFailLoudly(t *testing.T) {
 // boundaries are not enforced for root, so this test skips when running as
 // root, mirroring the phase-3 convention.
 func TestPhase5StrictWalkErrorIsExit1(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("requires POSIX chmod permission bits")
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("permission-boundary test skipped: running as root")
 	}
